@@ -11,12 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,28 +28,31 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.shieldteq.where.ui.navigation.Screen
+import com.shieldteq.where.ui.navigation.navTabs
 import kotlinx.coroutines.launch
 
 @Composable
-fun MainScreen() {
+fun MainScreen(
+    isAuthorized: Boolean,
+    onNavigateToSettings: () -> Unit,
+    onLogout: () -> Unit,
+    navController: NavHostController = rememberNavController()
+) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
     
-    val tabs = listOf(
-        TabItem("Home", Icons.Default.Home),
-        TabItem("Friends", Icons.Default.People),
-        TabItem("Watch", Icons.Default.VideoLibrary),
-        TabItem("Market", Icons.Default.Storefront),
-        TabItem("Alerts", Icons.Default.Notifications)
-    )
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -82,13 +81,30 @@ fun MainScreen() {
                 NavigationDrawerItem(
                     label = { Text("Profile") },
                     selected = false,
-                    onClick = { /* Handle click */ }
+                    onClick = { 
+                        scope.launch { drawerState.close() }
+                        /* Handle click */ 
+                    }
                 )
                 NavigationDrawerItem(
                     label = { Text("Settings") },
                     selected = false,
-                    onClick = { /* Handle click */ }
+                    onClick = { 
+                        scope.launch { drawerState.close() }
+                        onNavigateToSettings() 
+                    }
                 )
+                if (isAuthorized) {
+                    NavigationDrawerItem(
+                        label = { Text("Logout") },
+                        icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null) },
+                        selected = false,
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onLogout()
+                        }
+                    )
+                }
             }
         }
     ) {
@@ -124,14 +140,22 @@ fun MainScreen() {
                     
                     // Stable PrimaryTabRow
                     PrimaryTabRow(
-                        selectedTabIndex = selectedTabIndex,
+                        selectedTabIndex = navTabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0),
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.primary
                     ) {
-                        tabs.forEachIndexed { index, tab ->
+                        navTabs.forEach { tab ->
                             Tab(
-                                selected = selectedTabIndex == index,
-                                onClick = { selectedTabIndex = index },
+                                selected = currentRoute == tab.route,
+                                onClick = {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(navController.graph.startDestinationId) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
                                 icon = { Icon(tab.icon, contentDescription = tab.title) }
                             )
                         }
@@ -139,16 +163,26 @@ fun MainScreen() {
                 }
             }
         ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Home.route,
+                modifier = Modifier.padding(innerPadding)
             ) {
-                Text(text = "Content for ${tabs[selectedTabIndex].title}")
+                composable(Screen.Home.route) { PlaceholderScreen(Screen.Home.title) }
+                composable(Screen.Friends.route) { PlaceholderScreen(Screen.Friends.title) }
+                composable(Screen.Groups.route) { PlaceholderScreen(Screen.Groups.title) }
+                composable(Screen.Map.route) { PlaceholderScreen(Screen.Map.title) }
             }
         }
     }
 }
 
-data class TabItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+@Composable
+fun PlaceholderScreen(title: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = "Content for $title")
+    }
+}
