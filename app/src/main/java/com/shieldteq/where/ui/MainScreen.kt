@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,8 +61,24 @@ fun MainScreen() {
             ModalDrawerSheet(
                 windowInsets = WindowInsets.statusBars
             ) {
-                Text("Menu", modifier = Modifier.padding(16.dp))
-                HorizontalDivider()
+                // Header style matched to Top Bar
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Menu",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
                 NavigationDrawerItem(
                     label = { Text("Profile") },
                     selected = false,
